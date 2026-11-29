@@ -2,7 +2,7 @@
   "expo": {
     "name": "NOTA-APP",
     "slug": "nota-app",
-    "version": "1.0.0",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "notaapp",
@@ -11,6 +11,7 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.notaapp.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,6 +34,14 @@
           "imageWidth": 76
         }
       ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
       "expo-secure-store",
       "@react-native-google-signin/google-signin",
       "expo-image",
@@ -43,6 +52,17 @@
       "typedRoutes": true,
       "reactCompiler": true,
       "tsconfigPaths": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6a3bbf50-ffac-4eff-be7a-7dfb0bdf4870"
+      }
+    },
+    "owner": "nota-app"
   }
 }
