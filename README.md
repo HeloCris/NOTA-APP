@@ -24,6 +24,7 @@
 ![Plataforma](https://img.shields.io/badge/Plataforma-Mobile%20%26%20Web-1a1a1a?style=for-the-badge)
 ![Modelo](https://img.shields.io/badge/Modelo-B2B%20%2F%20B2C-c9a96e?style=for-the-badge)
 ![Testes](https://img.shields.io/badge/Testes%20Unitários-300%2B%20Passando-38bdf8?style=for-the-badge)
+![Versão](https://img.shields.io/badge/Versão-0.5.0-1a1a1a?style=for-the-badge)
 
 <br/>
 
