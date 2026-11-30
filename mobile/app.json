@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "NOTA-APP",
+    "name": "NOTA",
     "slug": "nota-app",
     "version": "0.5.0",
     "orientation": "portrait",
@@ -22,7 +22,7 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/android-icon-foreground.png"
     },
     "plugins": [
       "expo-router",
