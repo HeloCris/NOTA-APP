@@ -30,6 +30,11 @@ class ReturnStatus(models.TextChoices):
     REJECTED = 'REJECTED', 'Recusado'
 
 
+class PaymentMethod(models.TextChoices):
+    PIX = 'PIX', 'PIX'
+    CREDIT_CARD = 'CREDIT_CARD', 'Cartão de Crédito'
+
+
 class Order(models.Model):
     items: models.Manager['OrderItem']
     user = models.ForeignKey(
@@ -45,6 +50,13 @@ class Order(models.Model):
         choices=OrderStatus.choices,
         default=OrderStatus.PENDING,
     )
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.PIX,
+        blank=True,
+        verbose_name='Forma de Pagamento',
+    )
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
     shipping_cost = models.DecimalField(
         max_digits=10, decimal_places=2, default=0.00
@@ -56,6 +68,18 @@ class Order(models.Model):
         verbose_name='Modalidade de Frete',
     )
     shipping_address = models.JSONField()
+
+    # Campos de Cupom e Desconto Comercial (RF-19 / RN-01, RN-04)
+    coupon = models.ForeignKey(
+        'stores.StoreCoupon',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='orders',
+    )
+    discount_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0.00
+    )
 
     # Campos de Rastreio e Expedição
     tracking_code = models.CharField(

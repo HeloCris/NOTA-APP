@@ -1,5 +1,45 @@
 import { api } from './api';
 
+export interface HomeProductItem {
+  id: number;
+  name: string;
+  brand_name: string;
+  brand_id?: number;
+  olfactory_family: string;
+  concentration?: string;
+  gender?: string;
+  image_url?: string;
+  min_price: number | string | null;
+  has_decant: boolean;
+  match_percentage: number | string | null;
+  sold_count: number;
+}
+
+export interface HomeStoreItem {
+  id: number;
+  name: string;
+  slug: string;
+  logo_url?: string;
+  cover_url?: string;
+  city?: string;
+  state?: string;
+  is_official: boolean;
+  followers_count: number;
+  rating: number | string | null;
+  reviews_count: number;
+}
+
+export interface HomeFeedResponse {
+  has_olfactory_profile: boolean;
+  user_summary: {
+    olfactory_families: string[];
+    preferred_notes: string[];
+  };
+  recommended_products: HomeProductItem[];
+  featured_stores: HomeStoreItem[];
+  decant_highlights: HomeProductItem[];
+}
+
 export interface StoreProduct {
   id: number;
   product_id?: number;
@@ -87,9 +127,9 @@ export interface Store {
   logo_url?: string;
   is_active: boolean;
   vacation_mode: boolean;
-  is_verified?: boolean; // Mapeado ou opcional para o badge visual
+  is_verified?: boolean;
   is_official?: boolean;
-  rating?: number;
+  rating?: number | string;
   reviews_count?: number;
   products_count?: number;
   followers_count?: number;
@@ -130,7 +170,7 @@ export interface ProductStoreOffer {
 export interface ProductDetails {
   id: number;
   name: string;
-  brand: ProductBrand;
+  brand: ProductBrand | string;
   concentration?: string;
   gender?: string;
   olfactory_family: string;
@@ -147,7 +187,91 @@ export interface ProductDetails {
   store_state?: string;
   store_offers?: ProductStoreOffer[];
   available_volumes?: number[];
-  min_price?: number | null;
+  min_price?: number | string | null;
+  // Campos da RF-20 (Match Olfativo)
+  match_percentage?: number | string | null;
+  matched_notes?: string[];
+  matched_family?: boolean;
+}
+
+export interface FollowingStore {
+  store_id: number;
+  name: string;
+  slug: string;
+  logo_url?: string;
+  is_official: boolean;
+  followers_count: number;
+  rating: number | string;
+  followed_at: string;
+}
+
+export interface CouponValidationResponse {
+  valid: boolean;
+  coupon_id?: number;
+  code?: string;
+  discount_type?: 'PERCENTAGE' | 'FIXED_VALUE';
+  discount_value?: string;
+  applied_discount?: string;
+  new_subtotal?: string;
+  error?: string;
+}
+
+export interface ShippingMethodQuote {
+  id: 'PAC' | 'SEDEX';
+  name: string;
+  price: number;
+  handling_days: number;
+  transit_days_min: number;
+  transit_days_max: number;
+  total_delivery_days_min: number;
+  total_delivery_days_max: number;
+  description: string;
+  is_free: boolean;
+}
+
+export interface ShippingQuoteResponse {
+  store_id: number;
+  store_name: string;
+  origin_state: string;
+  origin_postal_code: string;
+  destination_state: string;
+  destination_postal_code: string;
+  region_tier: 'LOCAL' | 'NATIONAL';
+  region_description: string;
+  handling_days: number;
+  free_shipping_threshold: number | null;
+  qualifies_for_free_shipping: boolean;
+  methods: ShippingMethodQuote[];
+}
+
+export interface CatalogNotesResponse {
+  top_notes: string[];
+  heart_notes: string[];
+  base_notes: string[];
+  families: string[];
+}
+
+export interface Brand {
+  id: number;
+  name: string;
+  is_official?: boolean;
+}
+
+export interface ProductSearchParams {
+  search?: string;
+  olfactory_family?: string;
+  brand?: number | string;
+  notes?: string;
+  type?: 'decant' | 'bottle';
+  available_only?: boolean;
+  ordering?: 'popular' | 'price_asc' | 'price_desc';
+  min_price?: number;
+  max_price?: number;
+}
+
+export interface RecommendedProductsResponse {
+  is_personalized: boolean;
+  results: ProductDetails[];
 }
 
 export const storesService = {
@@ -169,11 +293,16 @@ export const storesService = {
 
   getStoreProducts: async (id: number | string, params?: StoreProductsParams): Promise<StoreProduct[]> => {
     const response = await api.get(`/stores/${id}/products/`, { params });
-    return response.data;
+    return Array.isArray(response.data) ? response.data : response.data?.results ?? [];
   },
 
-  getProducts: async (params?: { search?: string; olfactory_family?: string; brand?: number | string }): Promise<ProductDetails[]> => {
+  getProducts: async (params?: ProductSearchParams): Promise<ProductDetails[]> => {
     const response = await api.get('/products/', { params });
+    return Array.isArray(response.data) ? response.data : response.data?.results ?? [];
+  },
+
+  getBrands: async (): Promise<Brand[]> => {
+    const response = await api.get('/brands/');
     return Array.isArray(response.data) ? response.data : response.data?.results ?? [];
   },
 
@@ -184,6 +313,16 @@ export const storesService = {
 
   toggleFollow: async (id: number | string): Promise<{ is_following: boolean; followers_count: number }> => {
     const response = await api.post(`/stores/${id}/follow/`);
+    return response.data;
+  },
+
+  getFollowingStores: async (): Promise<FollowingStore[]> => {
+    const response = await api.get('/customers/following-stores/');
+    return Array.isArray(response.data) ? response.data : response.data?.results ?? [];
+  },
+
+  validateCoupon: async (payload: { store_id: number; code: string; subtotal: number }): Promise<CouponValidationResponse> => {
+    const response = await api.post('/checkout/validate-coupon/', payload);
     return response.data;
   },
 
@@ -234,32 +373,31 @@ export const storesService = {
     });
     return response.data;
   },
+
+  // Métodos da RF-20 agregados ao objeto do serviço
+  getCatalogNotes: async (): Promise<CatalogNotesResponse> => {
+    const response = await api.get('/catalog/notes/');
+    return response.data;
+  },
+
+  getRecommendedProducts: async (excludeId?: number, limit = 6): Promise<RecommendedProductsResponse> => {
+    const response = await api.get('/products/recommended/', {
+      params: {
+        exclude_id: excludeId,
+        limit,
+      },
+    });
+    return response.data;
+  },
+
+  // RF-21: Feed Dinâmico da Home
+  getHomeFeed: async (): Promise<HomeFeedResponse> => {
+    const response = await api.get<HomeFeedResponse>('/showcase/home/');
+    return response.data;
+  },
 };
 
-export interface ShippingMethodQuote {
-  id: "PAC" | "SEDEX";
-  name: string;
-  price: number;
-  handling_days: number;
-  transit_days_min: number;
-  transit_days_max: number;
-  total_delivery_days_min: number;
-  total_delivery_days_max: number;
-  description: string;
-  is_free: boolean;
-}
-
-export interface ShippingQuoteResponse {
-  store_id: number;
-  store_name: string;
-  origin_state: string;
-  origin_postal_code: string;
-  destination_state: string;
-  destination_postal_code: string;
-  region_tier: "LOCAL" | "NATIONAL";
-  region_description: string;
-  handling_days: number;
-  free_shipping_threshold: number | null;
-  qualifies_for_free_shipping: boolean;
-  methods: ShippingMethodQuote[];
-}
+// Exportações individuais mantidas para compatibilidade retroativa
+export const getCatalogNotes = storesService.getCatalogNotes;
+export const getRecommendedProducts = storesService.getRecommendedProducts;
+export const getHomeFeed = storesService.getHomeFeed;

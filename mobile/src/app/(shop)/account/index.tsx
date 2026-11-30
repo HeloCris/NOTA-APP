@@ -8,39 +8,96 @@ import {
   useWindowDimensions,
   Modal,
   Platform,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Feather from '@expo/vector-icons/Feather';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../../context/AuthContext';
 import { useUnreadNotifications } from '../../../hooks/use-unread-notifications';
 
+function formatPhoneMask(rawValue: string): string {
+  const digits = rawValue.replace(/\D/g, '').slice(0, 11);
+  if (digits.length === 0) return '';
+  if (digits.length <= 2) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
 export default function AccountScreen() {
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateProfile } = useAuth();
   const { unreadCount } = useUnreadNotifications();
   const { width: windowWidth } = useWindowDimensions();
   const containerWidth = Math.min(windowWidth, 460);
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [fullNameInput, setFullNameInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
 
-  // Carrega dinamicamente os dados do usuário autenticado no AuthContext
+  const displayEmail = user?.email || '';
+  const displayPhone = user?.phone || '';
   const displayName =
     [user?.first_name, user?.last_name].filter(Boolean).join(' ') ||
-    'Ana Ferreira';
-  const displayEmail = user?.email || 'ana.ferreira@email.com';
-  const avatarLetter = (user?.first_name?.[0] || 'A').toUpperCase();
+    (displayEmail ? displayEmail.split('@')[0] : 'Usuário');
+  const avatarLetter = (user?.first_name?.[0] || displayEmail[0] || 'U').toUpperCase();
   const olfactoryFamilies = user?.olfactory_families ?? [];
   const preferredNotes = user?.preferred_notes ?? [];
   const hasOlfactoryProfile = olfactoryFamilies.length > 0 || preferredNotes.length > 0;
 
+  const isCustomer = !user?.role || user?.role === 'CUSTOMER';
+
   const confirmSignOut = async () => {
     setShowLogoutModal(false);
     await signOut();
-    router.replace('/(auth)/login' as any);
+    router.replace('/(auth)/login' as never);
+  };
+
+  const openEditProfile = () => {
+    setFullNameInput([user?.first_name, user?.last_name].filter(Boolean).join(' '));
+    setPhoneInput(formatPhoneMask(user?.phone ?? ''));
+    setProfileError(null);
+    setShowEditProfileModal(true);
+  };
+
+  const saveEditProfile = async () => {
+    const nameParts = fullNameInput.trim().split(/\s+/).filter(Boolean);
+    if (nameParts.length === 0) {
+      setProfileError('Informe seu nome completo.');
+      return;
+    }
+
+    const phoneDigits = phoneInput.replace(/\D/g, '');
+    if (phoneDigits.length > 0 && phoneDigits.length < 10) {
+      setProfileError('Informe um telefone válido com DDD.');
+      return;
+    }
+
+    setIsSavingProfile(true);
+    setProfileError(null);
+    try {
+      await updateProfile({
+        first_name: nameParts[0],
+        last_name: nameParts.slice(1).join(' '),
+        phone: phoneInput.trim(),
+      });
+      setShowEditProfileModal(false);
+      setProfileSuccess('Dados pessoais atualizados com sucesso.');
+    } catch {
+      setProfileError('Não foi possível salvar seus dados. Tente novamente.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const menuItems = [
@@ -48,31 +105,25 @@ export default function AccountScreen() {
       id: 'orders',
       label: 'Meus Pedidos',
       icon: <Feather name="package" size={19} color="#4A6072" />,
-      onPress: () => router.push('/orders' as any),
+      onPress: () => router.push('/orders' as never),
     },
     {
       id: 'addresses',
       label: 'Endereços Salvos',
       icon: <Ionicons name="location-outline" size={20} color="#4A6072" />,
-      onPress: () => router.push('/(shop)/account/addresses' as any),
+      onPress: () => router.push('/(shop)/account/addresses' as never),
     },
     {
       id: 'payments',
       label: 'Meios de Pagamento',
       icon: <Ionicons name="card-outline" size={20} color="#4A6072" />,
-      onPress: () => router.push('/(shop)/account/payment-methods' as any),
+      onPress: () => router.push('/(shop)/account/payment-methods' as never),
     },
     {
-      id: 'settings',
-      label: 'Configurações',
-      icon: (
-        <MaterialCommunityIcons
-          name="cog-outline"
-          size={20}
-          color="#4A6072"
-        />
-      ),
-      onPress: () => {},
+      id: 'following',
+      label: 'Lojas que Sigo',
+      icon: <Ionicons name="heart-outline" size={20} color="#4A6072" />,
+      onPress: () => router.push('/(shop)/account/following' as never),
     },
   ];
 
@@ -85,20 +136,20 @@ export default function AccountScreen() {
           contentContainerStyle={styles.contentContainer}
           showsVerticalScrollIndicator={false}
         >
-          {/* --- USER HEADER (Dinâmico com os dados do usuário) --- */}
+          {/* --- USER HEADER --- */}
           <View style={styles.userHeader}>
             <View style={styles.avatar}>
               <Text style={styles.avatarLetter}>{avatarLetter}</Text>
             </View>
             <View style={styles.userInfo}>
               <Text style={styles.userName}>{displayName}</Text>
-              <Text style={styles.userEmail}>{displayEmail}</Text>
+              {displayEmail ? <Text style={styles.userEmail}>{displayEmail}</Text> : null}
             </View>
 
             <TouchableOpacity
               style={styles.notificationButton}
               activeOpacity={0.7}
-              onPress={() => router.push('/(shop)/notifications' as never)}
+              onPress={() => router.push('/notifications' as never)}
               accessibilityRole="button"
               accessibilityLabel="Abrir notificações"
             >
@@ -117,43 +168,88 @@ export default function AccountScreen() {
             </TouchableOpacity>
           </View>
 
-          {hasOlfactoryProfile ? (
-            <View style={styles.olfactoryBanner}>
-              <Text style={styles.olfactoryTitle}>Famílias</Text>
-              <View style={styles.chipsRow}>
-                {olfactoryFamilies.map((family: string) => <Text key={family} style={styles.profileChip}>{family}</Text>)}
+          {/* --- BANNER PERFIL OLFATIVO --- */}
+          {isCustomer && (
+            hasOlfactoryProfile ? (
+              <View style={styles.olfactoryBanner}>
+                <View style={styles.olfactoryHeaderRow}>
+                  <Text style={styles.olfactorySectionTitle}>Perfil Olfativo</Text>
+                  <TouchableOpacity
+                    onPress={() => router.push('/(shop)/account/edit-olfactory-profile' as never)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.editOlfactoryText}>Editar</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {olfactoryFamilies.length > 0 && (
+                  <>
+                    <Text style={styles.olfactoryTitle}>Famílias</Text>
+                    <View style={styles.chipsRow}>
+                      {olfactoryFamilies.map((family: string) => (
+                        <Text key={family} style={styles.profileChip}>
+                          {family}
+                        </Text>
+                      ))}
+                    </View>
+                  </>
+                )}
+
+                {preferredNotes.length > 0 && (
+                  <>
+                    <Text style={[styles.olfactoryTitle, styles.notesTitle]}>
+                      Notas favoritas
+                    </Text>
+                    <View style={styles.chipsRow}>
+                      {preferredNotes.map((note: string) => (
+                        <Text key={note} style={styles.profileChip}>
+                          {note}
+                        </Text>
+                      ))}
+                    </View>
+                  </>
+                )}
               </View>
-              <Text style={[styles.olfactoryTitle, styles.notesTitle]}>Notas favoritas</Text>
-              <View style={styles.chipsRow}>
-                {preferredNotes.map((note: string) => <Text key={note} style={styles.profileChip}>{note}</Text>)}
+            ) : (
+              <View style={styles.olfactoryBanner}>
+                <Text style={styles.olfactoryTitle}>Complete seu perfil olfativo</Text>
+                <Text style={styles.olfactoryDesc}>
+                  Responda 5 perguntas rápidas e receba recomendações de fragrâncias
+                  sob medida para você.
+                </Text>
+                <TouchableOpacity
+                  style={styles.olfactoryBtn}
+                  activeOpacity={0.85}
+                  onPress={() => router.push('/(shop)/account/edit-olfactory-profile' as never)}
+                >
+                  <Text style={styles.olfactoryBtnText}>Completar agora</Text>
+                </TouchableOpacity>
               </View>
-            </View>
-          ) : (
-            <View style={styles.olfactoryBanner}>
-              <Text style={styles.olfactoryTitle}>Complete seu perfil olfativo</Text>
-              <Text style={styles.olfactoryDesc}>
-                Responda 5 perguntas rápidas e receba recomendações de fragrâncias
-                sob medida para você.
-              </Text>
-              <TouchableOpacity
-                style={styles.olfactoryBtn}
-                activeOpacity={0.85}
-                onPress={() => router.push('/(shop)/account/edit-olfactory-profile' as any)}
-              >
-                <Text style={styles.olfactoryBtnText}>Completar agora</Text>
-              </TouchableOpacity>
-            </View>
+            )
           )}
 
-          <View style={styles.personalSection}>
-            <View style={styles.personalHeading}>
-              <Text style={styles.personalTitle}>Dados Pessoais</Text>
-              <TouchableOpacity onPress={() => router.push('/(shop)/account/edit-profile' as any)}>
-                <Text style={styles.editText}>Editar</Text>
-              </TouchableOpacity>
+          {/* --- DADOS PESSOAIS --- */}
+          {displayEmail ? (
+            <View style={styles.personalSection}>
+              <View style={styles.personalHeading}>
+                <Text style={styles.personalTitle}>Dados Pessoais</Text>
+                <TouchableOpacity
+                  onPress={openEditProfile}
+                  accessibilityRole="button"
+                  accessibilityLabel="Editar dados pessoais"
+                >
+                  <Text style={styles.editText}>Editar</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.personalEmail}>{displayEmail}</Text>
+              {displayPhone ? (
+                <Text style={styles.personalPhone}>{displayPhone}</Text>
+              ) : null}
+              {profileSuccess ? (
+                <Text style={styles.profileSuccess}>{profileSuccess}</Text>
+              ) : null}
             </View>
-            <Text style={styles.personalEmail}>{displayEmail}</Text>
-          </View>
+          ) : null}
 
           {/* --- MENU CARD --- */}
           <View style={styles.menuCard}>
@@ -233,6 +329,90 @@ export default function AccountScreen() {
           </View>
         </View>
       </Modal>
+
+      <Modal
+        visible={showEditProfileModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!isSavingProfile) setShowEditProfileModal(false);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, styles.editProfileCard]}>
+            <Text style={styles.modalTitle}>Editar dados pessoais</Text>
+            <Text style={styles.modalDesc}>
+              Atualize seu nome e telefone para receber suas compras NŌTA.
+            </Text>
+
+            <Text style={styles.inputLabel}>Nome completo</Text>
+            <TextInput
+              style={styles.textInput}
+              value={fullNameInput}
+              onChangeText={(text) => {
+                setFullNameInput(text);
+                if (profileError) setProfileError(null);
+              }}
+              placeholder="Ana Ferreira"
+              placeholderTextColor="#9CA3AF"
+              autoCapitalize="words"
+              editable={!isSavingProfile}
+            />
+
+            <Text style={styles.inputLabel}>E-mail</Text>
+            <TextInput
+              style={[styles.textInput, styles.readOnlyInput]}
+              value={displayEmail}
+              editable={false}
+            />
+
+            <Text style={styles.inputLabel}>Telefone</Text>
+            <TextInput
+              style={styles.textInput}
+              value={phoneInput}
+              onChangeText={(text) => {
+                setPhoneInput(formatPhoneMask(text));
+                if (profileError) setProfileError(null);
+              }}
+              placeholder="(11) 99999-0000"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="phone-pad"
+              maxLength={15}
+              editable={!isSavingProfile}
+            />
+
+            {profileError ? (
+              <Text style={styles.profileError}>{profileError}</Text>
+            ) : null}
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                activeOpacity={0.7}
+                disabled={isSavingProfile}
+                onPress={() => setShowEditProfileModal(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancelar</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.modalConfirmBtn}
+                activeOpacity={0.88}
+                disabled={isSavingProfile}
+                onPress={saveEditProfile}
+                accessibilityRole="button"
+                accessibilityLabel="Salvar dados pessoais"
+              >
+                {isSavingProfile ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.modalConfirmText}>Salvar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -256,8 +436,6 @@ const styles = StyleSheet.create({
   contentContainer: {
     paddingBottom: 24,
   },
-
-  // --- Header ---
   userHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -326,8 +504,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
   },
-
-  // --- Banner Perfil Olfativo ---
   olfactoryBanner: {
     marginHorizontal: 20,
     marginBottom: 20,
@@ -337,8 +513,24 @@ const styles = StyleSheet.create({
     borderColor: '#F4DFD5',
     padding: 18,
   },
+  olfactoryHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  olfactorySectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#273847',
+  },
+  editOlfactoryText: {
+    color: '#A85A38',
+    fontSize: 13,
+    fontWeight: '700',
+  },
   olfactoryTitle: {
-    fontSize: 15.5,
+    fontSize: 14,
     fontWeight: '700',
     color: '#A85A38',
     marginBottom: 6,
@@ -366,7 +558,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  notesTitle: { marginTop: 16 },
+  notesTitle: { marginTop: 12 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   profileChip: {
     backgroundColor: '#FFFFFF',
@@ -391,8 +583,13 @@ const styles = StyleSheet.create({
   personalTitle: { color: '#273847', fontSize: 16, fontWeight: '800' },
   editText: { color: '#A85A38', fontSize: 13, fontWeight: '700' },
   personalEmail: { color: '#78716C', fontSize: 13 },
-
-  // --- Menu Card ---
+  personalPhone: { color: '#78716C', fontSize: 13, marginTop: 3 },
+  profileSuccess: {
+    color: '#3A5C30',
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginTop: 8,
+  },
   menuCard: {
     marginHorizontal: 20,
     backgroundColor: '#FFFFFF',
@@ -431,8 +628,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1C252E',
   },
-
-  // --- Botão Sair ---
   logoutWrapper: {
     paddingHorizontal: 20,
     marginTop: 20,
@@ -456,8 +651,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#A85A38',
   },
-
-  // --- Modal de Confirmação ---
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
@@ -505,6 +698,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     width: '100%',
+    marginTop: 16,
   },
   modalCancelBtn: {
     flex: 1,
@@ -531,5 +725,36 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  editProfileCard: {
+    alignItems: 'stretch',
+    maxWidth: 380,
+  },
+  inputLabel: {
+    color: '#273847',
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginBottom: 6,
+    marginTop: 12,
+  },
+  textInput: {
+    backgroundColor: '#F9F7F1',
+    borderColor: '#E6E1D2',
+    borderRadius: 12,
+    borderWidth: 1,
+    color: '#1C252E',
+    fontSize: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+  },
+  readOnlyInput: {
+    color: '#78716C',
+    opacity: 0.8,
+  },
+  profileError: {
+    color: '#A85A38',
+    fontSize: 12.5,
+    fontWeight: '600',
+    marginTop: 12,
   },
 });

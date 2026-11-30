@@ -46,9 +46,9 @@ def calculate_review_summary(queryset):
 class CustomerReviewViewSet(viewsets.ModelViewSet):
     """
     Endpoints do cliente:
-    - POST /api/v1/reviews/ (criação multipart)
-    - PATCH /api/v1/reviews/{id}/ (edição única)
-    - DELETE /api/v1/reviews/{id}/ (exclusão lógica)
+- POST /api/v1/reviews/ (criação multipart)
+- PATCH /api/v1/reviews/{id}/ (edição única)
+- DELETE /api/v1/reviews/{id}/ (exclusão lógica)
     """
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
@@ -122,9 +122,22 @@ class CustomerReviewViewSet(viewsets.ModelViewSet):
             for photo in photos:
                 ReviewPhoto.objects.create(review=review, image=photo)
         try:
-            from apps.communication.services import notify_store
+            from apps.communication.services import notify_store, notify_user
+            user = getattr(self.request, 'user', None) or review.user
+            author_name = user.get_full_name() or user.first_name if user else "Cliente"
+            product_name = review.product.name if review.product else "produto"
+            notif_title = "Nova avaliação"
+            notif_message = f"{author_name} avaliou {product_name}."
+            target_url = f"/store/reviews?review_id={review.id}&highlight=true"
+
             if review.store:
-                notify_store(review.store, "Nova avaliação", f"Cliente avaliou {review.product.name if review.product else 'produto'}.", "NEW_REVIEW", f"/store/reviews")
+                notify_store(review.store, notif_title, notif_message, "NEW_REVIEW", target_url)
+
+            if review.product and getattr(review.product, 'brand', None):
+                brand = review.product.brand
+                brand_owner = getattr(brand, 'owner', None)
+                if brand_owner and (not review.store or brand_owner != review.store.owner):
+                    notify_user(brand_owner, notif_title, notif_message, "NEW_REVIEW", target_url, store=review.store)
         except Exception:
             pass
 
@@ -186,8 +199,8 @@ class CustomerReviewViewSet(viewsets.ModelViewSet):
 class PublicReviewViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Listagens públicas com filtros e resumo (RF-16.4 e RF-16.5):
-    - GET /api/v1/stores/{id}/reviews/
-    - GET /api/v1/stores/{id}/products/{product_id}/reviews/
+- GET /api/v1/stores/{id}/reviews/
+- GET /api/v1/stores/{id}/products/{product_id}/reviews/
     """
     serializer_class = ReviewSerializer
     permission_classes = [permissions.AllowAny]
@@ -249,8 +262,8 @@ class PublicReviewViewSet(viewsets.ReadOnlyModelViewSet):
 class StoreReviewViewSet(viewsets.GenericViewSet):
     """
     Visão do Lojista (RF-16.6):
-    - GET /api/v1/store/reviews/
-    - PUT /api/v1/store/reviews/{id}/reply/
+- GET /api/v1/store/reviews/
+- PUT /api/v1/store/reviews/{id}/reply/
     """
     serializer_class = ReviewSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -331,8 +344,15 @@ class StoreReviewViewSet(viewsets.GenericViewSet):
         try:
             from apps.communication.services import notify_user
             if review.user:
-                notify_user(review.user, "Loja respondeu sua avaliação", "A loja respondeu à sua avaliação.", "NEW_REVIEW", f"/(shop)/reviews")
+                target_url = f"/reviews/new?review_id={review.id}&highlight_reply=true"
+                notify_user(
+                    review.user,
+                    "Loja respondeu sua avaliação",
+                    f"{store.name} respondeu à sua avaliação.",
+                    "NEW_REVIEW",
+                    target_url,
+                    store=store,
+                )
         except Exception:
             pass
         return Response(ReviewReplySerializer(reply).data, status=status.HTTP_200_OK)
-
