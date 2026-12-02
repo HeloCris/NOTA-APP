@@ -23,8 +23,12 @@
 ![Status](https://img.shields.io/badge/Status-Finalizado%20%2F%20Homologado-22c55e?style=for-the-badge&logo=checkmarx&logoColor=white)
 ![Plataforma](https://img.shields.io/badge/Plataforma-Mobile%20%26%20Web-1a1a1a?style=for-the-badge)
 ![Modelo](https://img.shields.io/badge/Modelo-B2B%20%2F%20B2C-c9a96e?style=for-the-badge)
-![Testes](https://img.shields.io/badge/Testes%20Unitários-300%2B%20Passando-38bdf8?style=for-the-badge)
+![Testes](https://img.shields.io/badge/Testes%20Unitários-300%20Passando-38bdf8?style=for-the-badge)
 ![Versão](https://img.shields.io/badge/Versão-0.5.0-1a1a1a?style=for-the-badge)
+
+<br/>
+
+[![Download APK](https://img.shields.io/badge/📱%20Download%20APK%20Android-Release%20v0.5.0-c9a96e?style=for-the-badge)](https://github.com/HeloCris/nota-app/releases/latest)
 
 <br/>
 
@@ -44,8 +48,9 @@
 |:-:|:------|:----------|
 | [01](#-sobre-o-projeto) | **Sobre o Projeto** | Visão do produto, problema real e solução integrada |
 | [02](#-arquitetura--tecnologias) | **Arquitetura & Stack** | Estrutura técnica, APIs e testes automatizados |
-| [03](#-como-executar) | **Como Executar** | Instruções de inicialização do Backend, Web e Mobile |
-| [04](#-equipe) | **Equipe** | Integrantes responsáveis pelo desenvolvimento |
+| [03](#-documentação--engenharia-de-software) | **Documentação & Processo** | Especificações de Sprints (RF-01 a RF-24) e fluxo Git |
+| [04](#-como-executar) | **Como Executar** | Instalação do APK e inicialização do Backend, Web e Mobile |
+| [05](#-equipe) | **Equipe** | Integrantes responsáveis pelo desenvolvimento |
 
 </div>
 
@@ -182,11 +187,48 @@ Diferente de um e-commerce genérico, o NŌTA entende a **pirâmide olfativa** d
 
 <br/>
 
-## 03 · Como Executar
+## 03 · Documentação & Engenharia de Software
 
 <br/>
 
-### 1. Pré-requisitos
+O projeto foi conduzido de forma incremental em **5 Sprints**, totalizando **24 Requisitos Funcionais (`RF-01` a `RF-24`)** documentados e versionados no repositório antes da implementação.
+
+### Fluxo de Versionamento e Colaboração
+- **Estratégia de Branches:** Desenvolvimento isolado em *branches* por funcionalidade ou correção (`feature/*`, `fix/*`, `chore/*`) derivadas de `develop`.
+- **Revisão por Pares (*Code Review*):** Toda integração na `develop` foi realizada via *Pull Request* com revisão cruzada entre os membros da equipe e execução das suítes de testes automatizados.
+- **Entregas Versionadas (*Releases*):** Ao fechamento de cada ciclo, a `develop` foi promovida para a `main` acompanhada da publicação de uma *Release* oficial e geração do pacote instalável (`.apk` via EAS Build).
+
+### Índice da Documentação Técnica
+
+| Artefato | Caminho | Conteúdo |
+|:---|:---|:---|
+| **Guia Técnico Geral** | [`documentacoes/guia-tecnico-do-projeto.md`](documentacoes/guia-tecnico-do-projeto.md) | Padrões de código, convenções e diretrizes técnicas |
+| **Regras de Negócio & Permissões** | [`documentacoes/01-regras-de-negocio/`](documentacoes/01-regras-de-negocio/) | Fluxos operacionais, perfis de acesso e políticas DRF |
+| **Modelagem de Dados** | [`documentacoes/02-banco-de-dados/`](documentacoes/02-banco-de-dados/) | Modelo relacional, dicionário de dados e cargas iniciais (*seeds*) |
+| **Arquitetura & API REST** | [`documentacoes/03-arquitetura/`](documentacoes/03-arquitetura/) | Especificação de endpoints, estrutura do Mobile e do Portal Web |
+| **Design System & Telas** | [`documentacoes/04-interfaces-e-telas/`](documentacoes/04-interfaces-e-telas/) | Tokens visuais, tipografia e mapas de navegação Mobile/Web |
+| **Plano de Testes** | [`documentacoes/05-qualidade-e-testes/`](documentacoes/05-qualidade-e-testes/) | Estratégia de verificação unitária e critérios de aceite |
+| **Especificações de Sprints** | [`documentacoes/sprints/`](documentacoes/sprints/) | Detalhamento completo dos 24 Requisitos Funcionais (`RF-01` a `RF-24`) |
+
+<br/>
+
+---
+
+<br/>
+
+## 04 · Como Executar
+
+<br/>
+
+### 📱 Instalação Rápida (APK Android)
+Para testar o aplicativo diretamente em um dispositivo físico Android sem necessidade de ambiente de desenvolvimento:
+1. Acesse a aba **[Releases](https://github.com/HeloCris/nota-app/releases/latest)** deste repositório.
+2. Baixe o arquivo `nota_app_v0.5.0.apk` anexado aos *Assets* da última *Release*.
+3. Instale o pacote no aparelho (habilitando a instalação de fontes desconhecidas, se solicitado).
+
+<br/>
+
+### 1. Pré-requisitos (Ambiente Local)
 - Python 3.12+ ou 3.13
 - Node.js 20+ e npm
 - Git
@@ -206,14 +248,18 @@ python -m venv venv
 # No Linux/Mac:
 source venv/bin/activate
 
-# Instalar dependências e aplicar migrações
+# Configurar variáveis de ambiente
+cp .env.example .env
+
+# Instalar dependências, aplicar migrações e popular catálogo inicial
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py seed_catalog
 
-# Rodar os testes automatizados
+# Rodar os testes automatizados (193 testes)
 pytest
 
-# Iniciar o servidor de desenvolvimento
+# Iniciar o servidor de desenvolvimento acessível na rede local
 python manage.py runserver 0.0.0.0:8000
 ```
 
@@ -225,10 +271,11 @@ python manage.py runserver 0.0.0.0:8000
 # Acessar a pasta do frontend web
 cd web
 
-# Instalar dependências
+# Configurar variáveis de ambiente e instalar dependências
+cp .env.example .env
 npm install
 
-# Rodar a suíte de testes unitários
+# Rodar a suíte de testes unitários (53 testes)
 npm test
 
 # Iniciar o portal web
@@ -246,7 +293,7 @@ cd mobile
 # Instalar dependências
 npm install
 
-# Rodar os testes unitários
+# Rodar os testes unitários (54 testes)
 npm test
 
 # Iniciar o servidor Expo
@@ -259,7 +306,7 @@ npx expo start
 
 <br/>
 
-## 04 · Equipe
+## 05 · Equipe
 
 <br/>
 
