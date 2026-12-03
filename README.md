@@ -29,6 +29,8 @@
 <br/>
 
 [![Download APK](https://img.shields.io/badge/📱%20Download%20APK%20Android-Release%20v0.5.0-c9a96e?style=for-the-badge)](https://github.com/HeloCris/nota-app/releases/latest)
+[![Apresentação Final PDF](https://img.shields.io/badge/📄%20Apresentação%20Final-PDF-1a1a1a?style=for-the-badge)](documentacoes/apresentacao/apresentacao-final.pdf)
+[![Apresentação Final PPTX](https://img.shields.io/badge/📊%20Apresentação%20Final-PPTX-c9a96e?style=for-the-badge)](documentacoes/apresentacao/apresentacao-final.pptx)
 
 <br/>
 
@@ -202,6 +204,7 @@ O projeto foi conduzido de forma incremental em **5 Sprints**, totalizando **24 
 
 | Artefato | Caminho | Conteúdo |
 |:---|:---|:---|
+| **Apresentação Final** | [`Apresentação Final (PDF)`](documentacoes/apresentacao/apresentacao-final.pdf) · [`Apresentação Final (PPTX)`](documentacoes/apresentacao/apresentacao-final.pptx) | Slides oficiais de apresentação do ecossistema NŌTA (Mobile & Web) |
 | **Guia Técnico Geral** | [`documentacoes/guia-tecnico-do-projeto.md`](documentacoes/guia-tecnico-do-projeto.md) | Padrões de código, convenções e diretrizes técnicas |
 | **Regras de Negócio & Permissões** | [`documentacoes/01-regras-de-negocio/`](documentacoes/01-regras-de-negocio/) | Fluxos operacionais, perfis de acesso e políticas DRF |
 | **Modelagem de Dados** | [`documentacoes/02-banco-de-dados/`](documentacoes/02-banco-de-dados/) | Modelo relacional, dicionário de dados e cargas iniciais (*seeds*) |
