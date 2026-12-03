@@ -209,6 +209,8 @@ O projeto foi conduzido de forma incremental em **5 Sprints**, totalizando **24 
 | **Design System & Telas** | [`documentacoes/04-interfaces-e-telas/`](documentacoes/04-interfaces-e-telas/) | Tokens visuais, tipografia e mapas de navegação Mobile/Web |
 | **Plano de Testes** | [`documentacoes/05-qualidade-e-testes/`](documentacoes/05-qualidade-e-testes/) | Estratégia de verificação unitária e critérios de aceite |
 | **Especificações de Sprints** | [`documentacoes/sprints/`](documentacoes/sprints/) | Detalhamento completo dos 24 Requisitos Funcionais (`RF-01` a `RF-24`) |
+| **Apresentação Final do Projeto** | [`documentacoes/Apresentacao-NOTA.pptx`](documentacoes/Apresentacao-NOTA.pptx) | Apresentação final do Projeto em .pptx |
+| **Apresentação Final do Projeto** | [`documentacoes/Apresentacao-NOTA.pdf`](documentacoes/Apresentacao-NOTA.pdf) | Apresentação final do Projeto em .pdf |
 
 <br/>
 
